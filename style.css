@@ -1289,3 +1289,19 @@ img[src$="camp.jpg"] { object-position: center 80%; }
 
 /* 큰 글씨에서 긴 글자는 줄바꿈 */
 body { overflow-wrap: anywhere; }
+
+/* 소개영상 */
+.video-block { margin: 32px 0 40px; }
+.video-block h2 { font-family: var(--font-serif); color: var(--green); font-size: 22px; margin: 0 0 14px; }
+.video-frame { position: relative; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: #000; }
+.video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.video-block p { margin: 10px 0 0; font-size: 14px; }
+.video-block a { text-decoration: underline; }
+
+/* 소개 브로셔 */
+.brochure-block { margin: 0 0 40px; }
+.brochure-block h2 { font-family: var(--font-serif); color: var(--green); font-size: 22px; margin: 0 0 14px; }
+.brochure-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn-download { flex: 1 1 240px; text-align: center; padding: 15px 18px; border-radius: 999px; background: var(--green); border: 1px solid var(--green); color: #fff; font-weight: 700; }
+.btn-download-line { background: transparent; color: var(--green); }
+.brochure-block p { margin: 10px 0 0; font-size: 14px; }
