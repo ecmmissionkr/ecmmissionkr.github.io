@@ -1305,3 +1305,8 @@ body { overflow-wrap: anywhere; }
 .btn-download { flex: 1 1 240px; text-align: center; padding: 15px 18px; border-radius: 999px; background: var(--green); border: 1px solid var(--green); color: #fff; font-weight: 700; }
 .btn-download-line { background: transparent; color: var(--green); }
 .brochure-block p { margin: 10px 0 0; font-size: 14px; }
+
+/* 메인 화면: 소개영상 + 브로셔 */
+.intro-media-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 36px; align-items: start; }
+.intro-media-grid .video-block, .intro-media-grid .brochure-block { margin: 0; }
+@media (max-width: 920px) { .intro-media-grid { grid-template-columns: minmax(0, 1fr); } }
