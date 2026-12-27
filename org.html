@@ -47,7 +47,7 @@
   </div>
 </section><section class="page-body">
   <div class="container-narrow">
-    <div class="org-section" style="position:relative" role="table" aria-label="임원">
+    <div class="org-section" role="table" aria-label="임원">
       <div class="org-row group-start" role="row">
         <div class="org-group" role="cell">이사</div>
         <div class="org-role" role="cell">이사장(대표)</div>
@@ -76,10 +76,11 @@
       <div class="org-row group-start" role="row">
         <div class="org-group" role="cell">감사</div>
         <div class="org-role" role="cell"></div>
-        <div class="org-name" role="cell">오계강 목사</div>
+        <div class="org-name" role="cell" style="position:relative">오계강 목사
+          <!-- 임원 전용 페이지로 가는 희미한 동그라미. 이름 글자와 높이를 맞추고, 누르는 자리는 44px로 넉넉하게 둔다. -->
+          <a href="officers.html" rel="nofollow" aria-label="임원 전용" style="position:absolute;right:-15px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center"><span style="width:14px;height:14px;border:1.5px solid var(--green);border-radius:50%;opacity:.22"></span></a>
+        </div>
       </div>
-      <!-- 임원 전용 페이지로 가는 희미한 동그라미. 누르는 자리는 44px로 넉넉하게 둔다. -->
-      <a href="officers.html" rel="nofollow" aria-label="임원 전용" style="position:absolute;right:4px;bottom:4px;width:44px;height:44px;display:grid;place-items:center"><span style="width:14px;height:14px;border:1.5px solid var(--green);border-radius:50%;opacity:.22"></span></a>
     </div>
   </div>
 </section>
