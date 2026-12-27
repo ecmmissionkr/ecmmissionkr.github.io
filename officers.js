@@ -329,6 +329,11 @@ const ERRORS = {
 
 let current = null;   // 로그인한 사용자
 async function ask(body) {
+  const who = current;
+  const result = await send(body);
+  return who === current ? result : { error: "login" };   // 기다리는 사이 로그아웃됐으면 자료를 버린다
+}
+async function send(body) {
   try {
     const token = await current.getIdToken();
     // text/plain으로 보내야 브라우저가 사전 요청(OPTIONS)을 하지 않는다. Apps Script는 OPTIONS를 받지 못한다.
@@ -354,6 +359,38 @@ async function load(user) {
   show(data);
 }
 
+// ── 5분 동안 조작이 없으면 로그아웃 ──
+// 마지막 조작 시각을 저장해 두므로, 창을 닫았다가 5분 뒤에 다시 열어도 로그아웃된다.
+const IDLE = 5 * 60 * 1000, WARN = 30 * 1000, SEEN = "ecm-officer-seen";
+const idleFor = () => Date.now() - (Number(localStorage.getItem(SEEN)) || 0);
+const touch = () => localStorage.setItem(SEEN, Date.now());
+function watchIdle(logout) {
+  const toast = $("toast");
+  let warned = false, leaving = false;
+  const check = () => {
+    if (!current) {
+      if (warned) toast.classList.toggle("show", warned = false);
+      leaving = false;
+      return false;
+    }
+    const idle = idleFor();
+    if (idle >= IDLE) {
+      if (!leaving) { leaving = true; logout(); }
+      return true;
+    }
+    const near = idle >= IDLE - WARN;
+    if (near) toast.textContent = "곧 자동으로 로그아웃됩니다. 계속 보시려면 화면을 눌러 주세요.";
+    if (near !== warned) toast.classList.toggle("show", warned = near);
+    return false;
+  };
+  // 이미 5분이 지났으면 조작으로 되살리지 않는다. (휴대폰이 잠들었다 깨어난 경우)
+  const active = () => { if (current && !check()) { touch(); check(); } };
+  for (const type of ["pointerdown", "pointermove", "keydown", "input", "wheel", "touchmove", "scroll"])
+    addEventListener(type, active, { passive: true, capture: true });
+  for (const type of ["visibilitychange", "pageshow", "focus"]) addEventListener(type, check, true);
+  setInterval(check, 1000);
+}
+
 (async () => {
   if (/KAKAOTALK/i.test(navigator.userAgent)) $("kakao").hidden = false;
   try {
@@ -362,11 +399,24 @@ async function load(user) {
     auth.languageCode = "ko";
     const provider = new A.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
-    $("login").onclick = () => A.signInWithPopup(auth, provider).catch(e => {
+    let fresh = false, timedOut = false;   // fresh: 방금 로그인 버튼을 눌렀는지
+    $("login").onclick = () => { fresh = true; A.signInWithPopup(auth, provider).catch(e => {
+      fresh = false;
       if (!/popup-closed|cancelled-popup/.test(e.code)) say("로그인하지 못했습니다. (" + e.code + ")");
-    });
+    }); };
     $("logout").onclick = () => A.signOut(auth);
     $("retry").onclick = () => load(auth.currentUser);
-    A.onAuthStateChanged(auth, load);
+    const expire = () => {
+      timedOut = true;
+      load(null);   // 서버 응답을 기다리지 않고 화면의 자료부터 지운다
+      return A.signOut(auth);
+    };
+    A.onAuthStateChanged(auth, user => {
+      if (user && !fresh && idleFor() >= IDLE) return expire();
+      if (user) { touch(); fresh = timedOut = false; }
+      load(user);
+      if (!user && timedOut) say("5분 동안 사용하지 않아 자동으로 로그아웃했습니다. 다시 보시려면 로그인해 주세요.");
+    });
+    watchIdle(expire);
   } catch (e) { say("로그인 화면을 시작하지 못했습니다. (" + e.message + ")"); }
 })();
