@@ -33,6 +33,12 @@ html {
   text-size-adjust: 100%;
 }
 
+/* 카카오톡 등 앱 안의 브라우저가 글씨를 따로 키우지 못하게 해서 사파리와 같은 크기로 보이게 한다 */
+html, body {
+  -webkit-text-size-adjust: 100% !important;
+  text-size-adjust: 100% !important;
+}
+
 body {
   margin: 0;
   background: var(--bg);
