@@ -2,7 +2,7 @@ import { firebaseConfig } from "./firebase-config.js?v=19";
 import { readText, readSheet } from "./deposit-reader.js?v=1";
 
 // 회원 자료는 이 파일이나 저장소에 두지 않는다. 서버가 로그인 계정을 확인한 뒤에만 보내 준다.
-const SERVER = "";
+const SERVER = "https://script.google.com/macros/s/AKfycbyMBEVbmSOKhhyS8kUtkrFKmsXOWyYJGCoDruYitQIq1OlklT0ULJNH984fnS5UYOKF/exec";
 const SDK = "https://www.gstatic.com/firebasejs/13.5.1/";
 const $ = id => document.getElementById(id);
 const say = text => { $("status").textContent = text; };
