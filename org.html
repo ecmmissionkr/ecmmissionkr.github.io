@@ -47,7 +47,7 @@
   </div>
 </section><section class="page-body">
   <div class="container-narrow">
-    <div class="org-section" role="table" aria-label="임원">
+    <div class="org-section" style="position:relative" role="table" aria-label="임원">
       <div class="org-row group-start" role="row">
         <div class="org-group" role="cell">이사</div>
         <div class="org-role" role="cell">이사장(대표)</div>
@@ -78,6 +78,8 @@
         <div class="org-role" role="cell"></div>
         <div class="org-name" role="cell">오계강 목사</div>
       </div>
+      <!-- 임원 전용 페이지로 가는 희미한 동그라미. 누르는 자리는 44px로 넉넉하게 둔다. -->
+      <a href="officers.html" rel="nofollow" aria-label="임원 전용" style="position:absolute;right:4px;bottom:4px;width:44px;height:44px;display:grid;place-items:center"><span style="width:14px;height:14px;border:1.5px solid var(--green);border-radius:50%;opacity:.22"></span></a>
     </div>
   </div>
 </section>
@@ -99,8 +101,6 @@
     </div>
   </div>
 </footer>
-<!-- 임원 전용 페이지로 가는 희미한 동그라미. 누르는 자리는 44px로 넉넉하게 둔다. -->
-<a href="officers.html" rel="nofollow" aria-label="임원 전용" style="position:fixed;right:4px;bottom:4px;width:44px;height:44px;display:grid;place-items:center;z-index:5"><span style="width:14px;height:14px;border:1.5px solid var(--green);border-radius:50%;opacity:.22"></span></a>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="main.js?v=15"></script>
 </body>
