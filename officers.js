@@ -1,4 +1,5 @@
 import { firebaseConfig } from "./firebase-config.js?v=19";
+import { postSection } from "./post-editor.js?v=1";
 import { readText, readSheet } from "./deposit-reader.js?v=1";
 
 // 회원 자료는 이 파일이나 저장소에 두지 않는다. 서버가 로그인 계정을 확인한 뒤에만 보내 준다.
@@ -345,16 +346,26 @@ async function send(body) {
   } catch { return { error: body.action === "save" || body.action === "fix" ? "unsure" : "server" }; }
 }
 
+let openPosts;      // 로그인한 계정의 글쓰기 화면을 만드는 함수
+async function loadPosts(user, mine) {
+  try {
+    const box = await openPosts(user);
+    if (mine === turn) $("posts").replaceChildren(...(box ? [box] : []));
+  } catch (e) { if (mine === turn) $("posts").replaceChildren(el("p", "officer-note", "소식·기도제목 쓰기를 불러오지 못했습니다. 새로고침해 주세요. (" + (e.code || e.message) + ")")); }
+}
+
 let turn = 0;   // 늦게 도착한 이전 계정의 응답을 버리기 위해
 async function load(user) {
   const mine = ++turn;
   current = user;
   $("report").replaceChildren();
+  $("posts").replaceChildren();
   $("retry").hidden = true;
   $("login").hidden = !!user;
   $("logout").hidden = !user;
   if (!user) return say("이사와 감사만 볼 수 있습니다. 등록된 구글 계정으로 로그인해 주세요.");
   say("자료를 불러오는 중입니다. 몇 초 걸릴 수 있습니다.");
+  loadPosts(user, mine);
   const data = await ask({});
   if (mine !== turn) return;
   if (data.error) { say(user.email + ": " + (ERRORS[data.error] || ERRORS.server)); $("retry").hidden = data.error !== "server"; return; }
@@ -398,7 +409,11 @@ function watchIdle(logout) {
   if (/KAKAOTALK/i.test(navigator.userAgent)) $("kakao").hidden = false;
   try {
     const [{ initializeApp }, A] = await Promise.all(["firebase-app.js", "firebase-auth.js"].map(f => import(SDK + f)));
-    const auth = A.getAuth(initializeApp(firebaseConfig));
+    const app = initializeApp(firebaseConfig), auth = A.getAuth(app);
+    openPosts = async user => {
+      const F = await import(SDK + "firebase-firestore.js");   // 로그인한 뒤에만 불러옴
+      return postSection(F, F.getFirestore(app), user);
+    };
     auth.languageCode = "ko";
     const provider = new A.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });

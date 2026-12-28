@@ -95,7 +95,7 @@ function render() {
   list.replaceChildren();
 
   const filtered = posts.filter(p => tab === "전체" || p[0] === tab);
-  filtered.forEach(([cat, title, date, body]) => {
+  filtered.forEach(([cat, title, date, body, author, photoId]) => {
     const item = document.createElement("details");
     item.className = "board-item";
 
@@ -121,6 +121,14 @@ function render() {
     bodyEl.textContent = body;
 
     item.append(head, bodyEl);
+    if (author) {   // 임원이 올린 글
+      bodyEl.style.whiteSpace = "pre-wrap";
+      const by = document.createElement("p");
+      by.className = "board-body";
+      by.textContent = "글쓴이: " + author;
+      item.append(by);
+    }
+    if (photoId) item.addEventListener("toggle", () => showPhoto(head, title, photoId), { once: true });
     list.append(item);
   });
 
@@ -159,3 +167,34 @@ if (typeof SHEET_CSV_URL !== "undefined" && SHEET_CSV_URL) {
     })
     .catch(e => console.warn("게시판 시트를 불러오지 못했습니다.", e));
 }
+
+// ── 임원 전용 페이지에서 올린 글 (Firestore) ──
+let db;   // { url, key }
+const readDb = path => fetch(db.url + path + (path.includes("?") ? "&" : "?") + "key=" + db.key)
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+
+async function showPhoto(head, title, id) {
+  try {
+    const { fields } = await readDb("images/" + id);
+    const img = document.createElement("img");
+    img.alt = title + " 사진";
+    img.style.cssText = "display:block;max-width:100%;height:auto;margin:0 auto 12px;border-radius:var(--radius-sm)";
+    img.src = fields.data.stringValue;
+    head.after(img);
+  } catch (e) { console.warn("사진을 불러오지 못했습니다.", e); }
+}
+
+import("./firebase-config.js?v=19").then(async ({ firebaseConfig: c }) => {
+  db = { url: "https://firestore.googleapis.com/v1/projects/" + c.projectId + "/databases/(default)/documents/", key: c.apiKey };
+  const { documents = [] } = await readDb("posts?pageSize=100&orderBy=createdAt%20desc");
+  const added = documents.map(({ name, fields: f }) => [
+    f.category.stringValue, f.title.stringValue,
+    new Date(f.createdAt.timestampValue).toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric", timeZone: "Asia/Seoul" }),
+    f.body.stringValue, f.authorName.stringValue, f.hasImage?.booleanValue && name.split("/").pop()
+  ]).filter(p => !p[1].startsWith("[시험]"));   // 시험 글은 홈페이지에 보이지 않음
+  if (!added.length) return;
+  posts = [...added, ...posts];
+  render();
+  const recent = document.getElementById("recent");
+  if (recent) renderRecent(recent);
+}).catch(e => console.warn("올린 글을 불러오지 못했습니다.", e));
