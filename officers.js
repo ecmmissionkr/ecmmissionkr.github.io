@@ -305,6 +305,9 @@ function show(data) {
   const members = table(["이름", "연락처", "구분"],
     data.members.map(m => [m.name, phone(m.phone), m.role || m.type]));
 
+  // 회원현황만 볼 수 있는 계정에는 서버가 후원 자료를 보내지 않는다.
+  if (!data.years) return $("report").replaceChildren(memberHead, members);
+
   const givingHead = el("div", "officer-head"), pick = el("select"), giving = el("div");
   pick.setAttribute("aria-label", "연도 선택");
   data.years.forEach((y, i) => { const o = el("option", "", y.year + "년"); o.value = i; pick.append(o); });
