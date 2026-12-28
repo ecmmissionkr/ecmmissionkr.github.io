@@ -19,7 +19,43 @@
   <link rel="stylesheet" href="style.css?v=30">
   <style>
     [hidden]{display:none !important}
-    .write-bar{display:flex;justify-content:flex-end;margin:0 0 16px}
+    #openWrite{margin-left:auto}
+    .search-form{margin:0 0 20px}
+    .search-form input{font:inherit;width:100%;box-sizing:border-box;padding:10px 14px;border:1px solid var(--sage-border);border-radius:var(--radius-sm);background:var(--white);color:inherit}
+    .board-list{gap:0;border-top:2px solid var(--green)}
+    .board-list .board-item{border-width:0 0 1px;border-radius:0;box-shadow:none}
+    .board-list .board-summary{display:grid;grid-template-columns:44px minmax(0,1fr) 88px 92px 52px;gap:12px;padding:14px 12px;text-align:center}
+    .board-list .board-head{background:var(--sage);font-weight:700;border-bottom:1px solid var(--sage-border)}
+    .board-head>span{color:var(--green);font-size:14px}
+    .board-item .board-title{text-align:left;overflow-wrap:anywhere}
+    .board-title .board-badge{padding:2px 9px;font-size:12px;margin-right:4px}
+    .board-no,.board-author,.board-views{font-size:14px;color:var(--text-muted)}
+    .board-item .board-body{padding:16px 20px 20px}
+    .manage-main{background:var(--amber);border-color:var(--amber)}
+    .manage-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 16px}
+    .manage-bar label{display:inline-flex;align-items:center;gap:8px;font-weight:700}
+    .manage-bar input,.manage-item>input{width:22px;height:22px;margin:0;flex:none}
+    .manage-item{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--sage-border)}
+    .manage-item .board-item{border:0}
+    .manage-item>.board-head{flex:1;min-width:0;border:0}
+    .manage-head{background:var(--sage)}
+    .manage-head i{width:22px}
+    .manage-head b{width:58px}
+    .manage-item>.board-item{flex:1;min-width:0}
+    .manage-item>.tab-btn{flex:none;width:58px;padding:7px 0}
+    .manage-form{display:grid;gap:12px;padding:20px}
+    .manage-form label{display:grid;gap:4px;font-weight:700}
+    .manage-form input,.manage-form select,.manage-form textarea{font:inherit;font-weight:400;width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--sage-border);border-radius:var(--radius-sm);background:var(--white);color:inherit}
+    .manage-row{display:flex;gap:8px}
+    .tab-btn:disabled{opacity:.5;cursor:default}
+    @media (max-width:640px){
+      .board-head,.manage-head{display:none!important}
+      .board-list .board-item .board-summary{grid-template-columns:28px auto auto 1fr;gap:4px 10px;padding:14px 6px;text-align:left}
+      .board-item .board-title{grid-column:2/-1}
+      .board-item .board-author{grid-column:2}
+      .board-item .board-views::before{content:"조회 "}
+      .tab-bar{gap:8px}.tab-bar .tab-btn{padding-left:16px;padding-right:16px}
+    }
     .write-panel{margin:0 0 32px;padding:20px;border:1px solid var(--sage-border);border-radius:var(--radius-md);background:var(--bg-soft)}
     .officer-head h2{margin:24px 0 8px}
     .officer-actions{display:flex;flex-wrap:wrap;gap:8px}
@@ -62,7 +98,15 @@
   </div>
 </section><section class="page-body">
   <div class="container-narrow">
-    <div class="write-bar"><button type="button" id="openWrite" class="btn btn-amber" aria-expanded="false" aria-controls="writePanel">쓰기</button></div>
+    <div class="tab-bar">
+      <button type="button" class="tab-btn" data-tab="소식" aria-pressed="false">소식</button>
+      <button type="button" class="tab-btn" data-tab="기도제목" aria-pressed="false">기도제목</button>
+      <button type="button" id="openSearch" class="tab-btn" aria-expanded="false" aria-controls="searchForm">검색</button>
+      <button type="button" id="openWrite" class="tab-btn manage-main" aria-expanded="false" aria-controls="writePanel">쓰기</button>
+    </div>
+    <form id="searchForm" class="search-form" role="search" hidden>
+      <input type="search" name="word" placeholder="제목, 내용, 글쓴이로 찾기" aria-label="검색어" maxlength="50">
+    </form>
     <div id="writePanel" class="write-panel" hidden>
       <p id="kakao" hidden>카카오톡 안에서는 구글 로그인이 막힙니다. 오른쪽 아래 메뉴에서 "다른 브라우저로 열기"를 눌러 주세요.</p>
       <p id="status" role="status"></p>
@@ -72,10 +116,10 @@
       </div>
       <div id="editor"></div>
     </div>
-    <div class="tab-bar" role="group" aria-label="글 분류 필터">
-      <button type="button" class="tab-btn is-active" data-tab="전체" aria-pressed="true">전체</button>
-      <button type="button" class="tab-btn" data-tab="소식" aria-pressed="false">소식</button>
-      <button type="button" class="tab-btn" data-tab="기도제목" aria-pressed="false">기도제목</button>
+    <div id="manageBar" class="manage-bar" hidden>
+      <label><input type="checkbox" id="pickAll"> 전체 선택</label>
+      <button type="button" id="deletePicked" class="tab-btn" disabled>삭제</button>
+      <span id="manageNote" role="status"></span>
     </div>
     <div id="list" class="board-list"></div>
   </div>
@@ -99,6 +143,6 @@
   </div>
 </footer>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script type="module" src="news-write.js?v=1"></script><script src="config.js"></script><script src="board.js?v=3"></script><script src="main.js?v=15"></script>
+<script type="module" src="news-write.js?v=2"></script><script src="config.js"></script><script src="board.js?v=4"></script><script src="main.js?v=15"></script>
 </body>
 </html>

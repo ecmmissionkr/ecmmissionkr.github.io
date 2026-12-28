@@ -1,11 +1,12 @@
-// 소식·기도 페이지의 쓰기 버튼. 로그인 도구는 버튼을 눌렀을 때만 불러온다.
+// 소식·기도 페이지의 쓰기 버튼. 로그인 도구는 버튼을 눌렀거나 최근에 로그인한 적이 있을 때만 불러온다.
 import { firebaseConfig } from "./firebase-config.js?v=19";
-import { postSection } from "./post-editor.js?v=2";
+import { postSection } from "./post-editor.js?v=3";
 import { expired, touch, watchIdle } from "./idle.js?v=1";
 
 const SDK = "https://www.gstatic.com/firebasejs/13.5.1/";
 const $ = id => document.getElementById(id);
 const say = text => { $("status").textContent = text; };
+const setManage = manage => dispatchEvent(new CustomEvent("board-manage", { detail: manage }));
 const changed = () => dispatchEvent(new Event("posts-changed"));
 
 let current = null;   // 로그인한 사용자
@@ -24,15 +25,17 @@ async function start() {
     const mine = ++turn;
     current = user;
     $("editor").replaceChildren();
+    setManage(null);
     $("login").hidden = !!user;
     $("logout").hidden = !user;
     if (!user) return say("글쓰기는 이사와 감사만 할 수 있습니다. 등록된 구글 계정으로 로그인해 주세요.");
     say("글쓰기를 준비하는 중입니다.");
     try {
-      const box = await postSection(F, db, user, changed);
+      const made = await postSection(F, db, user, changed);
       if (mine !== turn) return;
-      if (box) $("editor").append(box);
-      say(box ? user.email + " 계정으로 로그인했습니다." : user.email + " 계정은 글을 쓸 수 있는 명단에 없습니다. 다른 구글 계정으로 로그인하거나 서기에게 알려 주세요.");
+      if (made) $("editor").append(made.box);
+      if (made?.manage) setManage(made.manage);
+      say(made ? user.email + " 계정으로 로그인했습니다." + (made.manage ? " 아래 글 목록에서 글을 고르거나 고칠 수 있습니다." : "") : user.email + " 계정은 글을 쓸 수 있는 명단에 없습니다. 다른 구글 계정으로 로그인하거나 서기에게 알려 주세요.");
     } catch (e) { if (mine === turn) say("글쓰기를 불러오지 못했습니다. 새로고침한 뒤 다시 해 주세요. (" + (e.code || e.message) + ")"); }
   };
 
@@ -57,8 +60,12 @@ $("openWrite").onclick = () => {
   $("writePanel").hidden = !open;
   $("openWrite").textContent = open ? "닫기" : "쓰기";
   $("openWrite").setAttribute("aria-expanded", open);
-  if (!open || started) return;
+  if (open) begin();
+};
+function begin() {
+  if (started) return;
   $("kakao").hidden = !/KAKAOTALK/i.test(navigator.userAgent);
   say("불러오는 중입니다.");
   started = start().catch(e => { started = null; say("로그인 화면을 시작하지 못했습니다. (" + e.message + ")"); });
-};
+}
+if (!expired()) begin();   // 로그인한 채로 페이지를 옮기거나 새로고침해도 관리 화면이 이어지게
