@@ -353,7 +353,7 @@ async function load(user) {
   $("report").replaceChildren();
   $("retry").hidden = true;
   $("login").hidden = !!user;
-  $("logout").hidden = !user;
+  $("logout").hidden = $("toNews").hidden = !user;
   if (!user) return say("이사와 감사만 볼 수 있습니다. 등록된 구글 계정으로 로그인해 주세요.");
   say("자료를 불러오는 중입니다. 몇 초 걸릴 수 있습니다.");
   const data = await ask({});
