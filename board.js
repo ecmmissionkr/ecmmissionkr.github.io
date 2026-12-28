@@ -117,7 +117,7 @@ function card(p) {
   const item = el("details", "board-item"), head = el("summary", "board-summary");
   const title = el("span", "board-title"), count = el("span", "board-views", views.get(viewId(p)) || 0);
   title.append(el("span", badgeClass(p.cat), p.cat), " " + p.title + (p.photoId ? " 📷" : ""));
-  head.append(el("span", "board-no", p.no), title, el("span", "board-author", p.author || "ECM선교회"),
+  head.append(el("span", "board-no", p.no), title, el("span", "board-author", p.author || "ECM"),
     el("span", "board-date", shortDate(p.date)), count);
   const body = el("p", "board-body", p.body);
   body.style.whiteSpace = "pre-wrap";
@@ -227,7 +227,7 @@ function renderBar() {
   };
 }
 
-const found = p => (p.title + "\n" + p.body + "\n" + (p.author || "ECM선교회")).toLowerCase().includes(search.toLowerCase());
+const found = p => (p.title + "\n" + p.body + "\n" + (p.author || "ECM")).toLowerCase().includes(search.toLowerCase());
 const visible = () => posts.filter(p => (!tab || p.cat === tab) && (manage || !isTest(p)) && found(p));
 
 function render() {
