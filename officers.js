@@ -1,5 +1,5 @@
 import { firebaseConfig } from "./firebase-config.js?v=19";
-import { postSection } from "./post-editor.js?v=1";
+import { expired, touch, watchIdle } from "./idle.js?v=1";
 import { readText, readSheet } from "./deposit-reader.js?v=1";
 
 // 회원 자료는 이 파일이나 저장소에 두지 않는다. 서버가 로그인 계정을 확인한 뒤에만 보내 준다.
@@ -346,26 +346,16 @@ async function send(body) {
   } catch { return { error: body.action === "save" || body.action === "fix" ? "unsure" : "server" }; }
 }
 
-let openPosts;      // 로그인한 계정의 글쓰기 화면을 만드는 함수
-async function loadPosts(user, mine) {
-  try {
-    const box = await openPosts(user);
-    if (mine === turn) $("posts").replaceChildren(...(box ? [box] : []));
-  } catch (e) { if (mine === turn) $("posts").replaceChildren(el("p", "officer-note", "소식·기도제목 쓰기를 불러오지 못했습니다. 새로고침해 주세요. (" + (e.code || e.message) + ")")); }
-}
-
 let turn = 0;   // 늦게 도착한 이전 계정의 응답을 버리기 위해
 async function load(user) {
   const mine = ++turn;
   current = user;
   $("report").replaceChildren();
-  $("posts").replaceChildren();
   $("retry").hidden = true;
   $("login").hidden = !!user;
   $("logout").hidden = !user;
   if (!user) return say("이사와 감사만 볼 수 있습니다. 등록된 구글 계정으로 로그인해 주세요.");
   say("자료를 불러오는 중입니다. 몇 초 걸릴 수 있습니다.");
-  loadPosts(user, mine);
   const data = await ask({});
   if (mine !== turn) return;
   if (data.error) { say(user.email + ": " + (ERRORS[data.error] || ERRORS.server)); $("retry").hidden = data.error !== "server"; return; }
@@ -373,47 +363,11 @@ async function load(user) {
   show(data);
 }
 
-// ── 5분 동안 조작이 없으면 로그아웃 ──
-// 마지막 조작 시각을 저장해 두므로, 창을 닫았다가 5분 뒤에 다시 열어도 로그아웃된다.
-const IDLE = 5 * 60 * 1000, WARN = 30 * 1000, SEEN = "ecm-officer-seen";
-const idleFor = () => Date.now() - (Number(localStorage.getItem(SEEN)) || 0);
-const touch = () => localStorage.setItem(SEEN, Date.now());
-function watchIdle(logout) {
-  const toast = $("toast");
-  let warned = false, leaving = false;
-  const check = () => {
-    if (!current) {
-      if (warned) toast.classList.toggle("show", warned = false);
-      leaving = false;
-      return false;
-    }
-    const idle = idleFor();
-    if (idle >= IDLE) {
-      if (!leaving) { leaving = true; logout(); }
-      return true;
-    }
-    const near = idle >= IDLE - WARN;
-    if (near) toast.textContent = "곧 자동으로 로그아웃됩니다. 계속 보시려면 화면을 눌러 주세요.";
-    if (near !== warned) toast.classList.toggle("show", warned = near);
-    return false;
-  };
-  // 이미 5분이 지났으면 조작으로 되살리지 않는다. (휴대폰이 잠들었다 깨어난 경우)
-  const active = () => { if (current && !check()) { touch(); check(); } };
-  for (const type of ["pointerdown", "pointermove", "keydown", "input", "wheel", "touchmove", "scroll"])
-    addEventListener(type, active, { passive: true, capture: true });
-  for (const type of ["visibilitychange", "pageshow", "focus"]) addEventListener(type, check, true);
-  setInterval(check, 1000);
-}
-
 (async () => {
   if (/KAKAOTALK/i.test(navigator.userAgent)) $("kakao").hidden = false;
   try {
     const [{ initializeApp }, A] = await Promise.all(["firebase-app.js", "firebase-auth.js"].map(f => import(SDK + f)));
-    const app = initializeApp(firebaseConfig), auth = A.getAuth(app);
-    openPosts = async user => {
-      const F = await import(SDK + "firebase-firestore.js");   // 로그인한 뒤에만 불러옴
-      return postSection(F, F.getFirestore(app), user);
-    };
+    const auth = A.getAuth(initializeApp(firebaseConfig));
     auth.languageCode = "ko";
     const provider = new A.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
@@ -430,11 +384,11 @@ function watchIdle(logout) {
       return A.signOut(auth);
     };
     A.onAuthStateChanged(auth, user => {
-      if (user && !fresh && idleFor() >= IDLE) return expire();
+      if (user && !fresh && expired()) return expire();
       if (user) { touch(); fresh = timedOut = false; }
       load(user);
       if (!user && timedOut) say("5분 동안 사용하지 않아 자동으로 로그아웃했습니다. 다시 보시려면 로그인해 주세요.");
     });
-    watchIdle(expire);
+    watchIdle(() => !!current, expire);
   } catch (e) { say("로그인 화면을 시작하지 못했습니다. (" + e.message + ")"); }
 })();

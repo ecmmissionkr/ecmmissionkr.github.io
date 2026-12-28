@@ -168,7 +168,7 @@ if (typeof SHEET_CSV_URL !== "undefined" && SHEET_CSV_URL) {
     .catch(e => console.warn("게시판 시트를 불러오지 못했습니다.", e));
 }
 
-// ── 임원 전용 페이지에서 올린 글 (Firestore) ──
+// ── 이사·감사가 올린 글 (Firestore) ──
 let db;   // { url, key }
 const readDb = path => fetch(db.url + path + (path.includes("?") ? "&" : "?") + "key=" + db.key)
   .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
@@ -184,17 +184,21 @@ async function showPhoto(head, title, id) {
   } catch (e) { console.warn("사진을 불러오지 못했습니다.", e); }
 }
 
-import("./firebase-config.js?v=19").then(async ({ firebaseConfig: c }) => {
-  db = { url: "https://firestore.googleapis.com/v1/projects/" + c.projectId + "/databases/(default)/documents/", key: c.apiKey };
-  const { documents = [] } = await readDb("posts?pageSize=100&orderBy=createdAt%20desc");
-  const added = documents.map(({ name, fields: f }) => [
-    f.category.stringValue, f.title.stringValue,
-    new Date(f.createdAt.timestampValue).toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric", timeZone: "Asia/Seoul" }),
-    f.body.stringValue, f.authorName.stringValue, f.hasImage?.booleanValue && name.split("/").pop()
-  ]).filter(p => !p[1].startsWith("[시험]"));   // 시험 글은 홈페이지에 보이지 않음
-  if (!added.length) return;
-  posts = [...added, ...posts];
-  render();
-  const recent = document.getElementById("recent");
-  if (recent) renderRecent(recent);
-}).catch(e => console.warn("올린 글을 불러오지 못했습니다.", e));
+async function loadAdded() {
+  try {
+    const { firebaseConfig: c } = await import("./firebase-config.js?v=19");
+    db = { url: "https://firestore.googleapis.com/v1/projects/" + c.projectId + "/databases/(default)/documents/", key: c.apiKey };
+    const { documents = [] } = await readDb("posts?pageSize=100&orderBy=createdAt%20desc");
+    const added = documents.map(({ name, fields: f }) => [
+      f.category.stringValue, f.title.stringValue,
+      new Date(f.createdAt.timestampValue).toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric", timeZone: "Asia/Seoul" }),
+      f.body.stringValue, f.authorName.stringValue, f.hasImage?.booleanValue && name.split("/").pop()
+    ]).filter(p => !p[1].startsWith("[시험]"));   // 시험 글은 홈페이지에 보이지 않음
+    posts = [...added, ...posts.filter(p => !p[4])];   // p[4](글쓴이)가 있으면 앞서 불러온 글
+    render();
+    const recent = document.getElementById("recent");
+    if (recent && added.length) renderRecent(recent);
+  } catch (e) { console.warn("올린 글을 불러오지 못했습니다.", e); }
+}
+loadAdded();
+addEventListener("posts-changed", loadAdded);   // 쓰기 화면에서 글을 올리거나 지웠을 때

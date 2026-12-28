@@ -29,7 +29,7 @@
     .officer-note{color:var(--text-muted)}
     .officer-ways{display:grid;gap:16px}
     .officer-ways label,.officer-grid label{display:grid;gap:4px;font-weight:700;min-width:0}
-    .officer-ways textarea,.officer-ways input,.officer-ways select,.officer-grid input,.officer-grid select{font:inherit;font-weight:400;width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid var(--sage-border);border-radius:var(--radius-sm);background:var(--white);color:inherit}
+    .officer-ways textarea,.officer-ways input,.officer-grid input,.officer-grid select{font:inherit;font-weight:400;width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid var(--sage-border);border-radius:var(--radius-sm);background:var(--white);color:inherit}
     .officer-ways .officer-actions{margin:0}
     .officer-cards{display:grid;gap:12px;margin:12px 0}
     .officer-card{padding:16px;border:1px solid var(--sage-border);border-radius:var(--radius-md);background:var(--white)}
@@ -61,7 +61,7 @@
 <section class="page-body">
   <div class="container-narrow">
     <span class="pill pill-amber">임원 전용</span>
-    <h1>임원 페이지</h1>
+    <h1>회원·후원현황</h1>
     <p id="kakao" hidden>카카오톡 안에서는 구글 로그인이 막힙니다. 오른쪽 아래 메뉴에서 "다른 브라우저로 열기"를 눌러 주세요.</p>
     <p id="status" role="status">불러오는 중입니다.</p>
     <div class="officer-actions">
@@ -70,7 +70,6 @@
       <button type="button" id="logout" class="btn btn-outline" hidden>로그아웃</button>
     </div>
     <div id="report"></div>
-    <div id="posts"></div>
   </div>
 </section>
 </main>
@@ -92,7 +91,7 @@
   </div>
 </footer>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script type="module" src="officers.js?v=4"></script>
+<script type="module" src="officers.js?v=5"></script>
 <script src="main.js?v=15"></script>
 </body>
 </html>

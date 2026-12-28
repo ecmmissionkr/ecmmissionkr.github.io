@@ -1,4 +1,4 @@
-// 임원 전용 페이지의 소식·기도제목 쓰기. 누가 쓸 수 있는지는 Firestore 규칙(firestore.rules)이 승인 명단으로 확인한다.
+// 소식·기도 페이지의 소식·기도제목 쓰기와 관리. 누가 쓸 수 있는지는 Firestore 규칙(firestore.rules)이 승인 명단으로 확인한다.
 const MAX_PHOTO = 600000;
 
 function el(tag, cls, text) {
@@ -38,8 +38,8 @@ async function shrink(file) {
 
 const drafts = new Map();   // 자동 로그아웃된 뒤 같은 사람이 다시 로그인하면 쓰던 글을 되살린다
 
-// 글을 쓸 수 있는 계정이면 화면 요소를, 아니면 null을 돌려준다.
-export async function postSection(F, db, user) {
+// 글을 쓸 수 있는 계정이면 화면 요소를, 아니면 null을 돌려준다. changed: 글이 올라가거나 지워진 뒤 부르는 함수
+export async function postSection(F, db, user, changed) {
   const approved = await F.getDoc(F.doc(db, "approved", user.email.toLowerCase()));
   if (!approved.exists()) return null;
   const { name, admin = false, write = true } = approved.data();
@@ -48,7 +48,7 @@ export async function postSection(F, db, user) {
   const box = el("section"), head = el("div", "officer-head"), form = el("form", "officer-ways");
   const info = el("p", "officer-note"), list = el("div", "officer-cards");
   info.setAttribute("role", "status");
-  head.append(el("h2", "", "소식·기도제목 쓰기"));
+  head.append(el("h2", "", "글쓰기"));
 
   const category = el("select"), title = el("input"), body = el("textarea"), photo = el("input");
   category.append(el("option", "", "소식"), el("option", "", "기도제목"));
@@ -75,12 +75,13 @@ export async function postSection(F, db, user) {
         catch (e) { info.textContent = "삭제하지 못했습니다. (" + (e.code || e.message) + ")"; del.disabled = false; return; }
         info.textContent = "글을 삭제했습니다.";
         card.remove();
+        changed();
       };
       card.append(el("b", "", p.category + " · " + p.title),
-        el("p", "officer-state", p.createdAt.toDate().toLocaleDateString("ko-KR") + " · " + p.authorName), del);
+        el("p", "officer-state", p.createdAt.toDate().toLocaleDateString("ko-KR") + " · " + p.authorName + (p.title.startsWith("[시험]") ? " · 시험 글이라 홈페이지에는 안 보임" : "")), del);
       return card;
     }));
-    if (mine.length) list.prepend(el("h3", "officer-sub", admin ? "올라간 글" : "내가 올린 글"));
+    if (mine.length) list.prepend(el("h3", "officer-sub", admin ? "게시판 관리 (모든 글)" : "내가 올린 글"));
   };
   async function remove(id, hasImage) {
     const batch = F.writeBatch(db);
@@ -109,7 +110,8 @@ export async function postSection(F, db, user) {
       await batch.commit();
       form.reset();
       drafts.delete(user.uid);
-      info.textContent = "글을 올렸습니다. 소식·기도 페이지에서 바로 볼 수 있습니다.";
+      info.textContent = "글을 올렸습니다. 아래 목록에서 바로 볼 수 있습니다.";
+      changed();
       refresh().catch(() => {});
     } catch (err) { info.textContent = "글을 올리지 못했습니다. (" + (err.code || err.message) + ")"; }
     finally { send.disabled = false; }
